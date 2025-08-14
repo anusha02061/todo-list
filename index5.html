@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>To-Do List Generator</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- Handwritten Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Shadows+Into+Light&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-paper: #fdfcf5;
+      --rule-line: #c0c0c0;
+      --margin-line: rgba(230, 0, 0, 0.6);
+      --text: #333;
+      --primary: #5D5FEF;
+      --danger: #e74c3c;
+    }
+
+    [data-theme='light'] {
+      --bg: var(--bg-paper);
+      --text-color: var(--text);
+      --card-bg: transparent;
+    }
+
+    [data-theme='dark'] {
+      --bg: #2c2c2c;
+      --text-color: #ddd;
+      --card-bg: rgba(40,40,40,0.8);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text-color);
+      font-family: 'Shadows Into Light', cursive;
+      line-height: 1.4;
+    }
+
+    .notebook-page {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 23px,
+        var(--rule-line) 24px
+      );
+      border-left: 4px solid var(--margin-line);
+      max-width: 800px;
+      margin: 2rem auto;
+      padding: 3rem 2rem 3rem 4rem;
+      position: relative;
+      min-height: 90vh;
+      box-sizing: border-box;
+    }
+
+    /* Spiral holes on left */
+    .notebook-page::before {
+      content: '';
+      position: absolute;
+      left: 12px;
+      top: 2rem;
+      width: 8px;
+      height: calc(100% - 4rem);
+      background: radial-gradient(circle, #444 3px, transparent 4px) repeat-y;
+      background-size: 8px 32px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    h1.notebook-title {
+      font-size: 3rem;
+      margin-bottom: 1.5rem;
+      color: var(--primary);
+      user-select: none;
+    }
+
+    /* Form styling with transparent background to see ruled lines */
+    form#taskForm .form-control,
+    form#taskForm .form-select {
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: var(--card-bg);
+      font-family: 'Shadows Into Light', cursive;
+      font-size: 1.3rem;
+      color: var(--text-color);
+    }
+
+    form#taskForm button {
+      font-size: 1.3rem;
+      border-radius: 6px;
+      padding: 0.4rem 0.8rem;
+    }
+
+    /* Filters */
+    .filters {
+      margin-bottom: 2rem;
+    }
+    .filters select, .filters button {
+      font-family: 'Shadows Into Light', cursive;
+      font-size: 1.2rem;
+    }
+
+    /* Task container */
+    #taskContainer {
+      font-size: 1.4rem;
+      font-family: 'Shadows Into Light', cursive;
+    }
+
+    /* Individual task card */
+    .card-task {
+      background: var(--card-bg);
+      border: none;
+      border-bottom: 1px dashed var(--rule-line);
+      padding: 0.4rem 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    .card-task.overdue {
+      border-left: 4px solid var(--danger);
+      background-color: #fff0f0;
+      color: var(--danger);
+    }
+
+    .card-task.completed span.task-text {
+      text-decoration: line-through;
+      color: gray;
+    }
+
+    .task-text {
+      margin-left: 1.4rem;
+      flex-grow: 1;
+    }
+
+    /* Priority badges */
+    .badge-high {
+      background-color: var(--danger);
+    }
+    .badge-normal {
+      background-color: #3498db;
+    }
+    .badge-low {
+      background-color: #2ecc71;
+    }
+
+    /* Theme toggle button */
+    #themeBtn {
+      background: none;
+      border: none;
+      font-size: 1.8rem;
+      cursor: pointer;
+      color: var(--text-color);
+      user-select: none;
+      margin-bottom: 2rem;
+      float: right;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="notebook-page">
+    <h1 class="notebook-title">📝 TO-DO LIST</h1>
+    <button id="themeBtn" title="Toggle Dark/Light Mode">🌙</button>
+
+    <form id="taskForm" class="row g-3 align-items-end mb-4">
+      <div class="col-md-5">
+        <input type="text" id="taskText" class="form-control" placeholder="Write a task..." required />
+      </div>
+      <div class="col-md-2">
+        <select id="taskCategory" class="form-select" aria-label="Category">
+          <option value="Personal">Personal</option>
+          <option value="Work">Work</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select id="taskPriority" class="form-select" aria-label="Priority">
+          <option value="Low">Low</option>
+          <option value="Normal" selected>Normal</option>
+          <option value="High">High</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <input type="date" id="taskDue" class="form-control" aria-label="Due Date" />
+      </div>
+      <div class="col-md-1 d-grid">
+        <button type="submit" class="btn btn-primary">Add</button>
+      </div>
+    </form>
+
+    <div class="filters row g-3 mb-4">
+      <div class="col-md-4">
+        <select id="filterCategory" class="form-select" aria-label="Filter by Category">
+          <option value="All" selected>All Categories</option>
+          <option>Personal</option>
+          <option>Work</option>
+          <option>Shopping</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <select id="filterPriority" class="form-select" aria-label="Filter by Priority">
+          <option value="All" selected>All Priorities</option>
+          <option>High</option>
+          <option>Normal</option>
+          <option>Low</option>
+        </select>
+      </div>
+      <div class="col-md-4 d-grid">
+        <button id="filterOverdue" class="btn btn-outline-danger" type="button">Show Overdue</button>
+      </div>
+    </div>
+
+    <div id="taskContainer" aria-live="polite" aria-relevant="additions"></div>
+  </div>
+
+  <!-- Bootstrap Bundle JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Script as requested with full features:
+    const taskForm = document.getElementById('taskForm');
+    const taskText = document.getElementById('taskText');
+    const taskCategory = document.getElementById('taskCategory');
+    const taskPriority = document.getElementById('taskPriority');
+    const taskDue = document.getElementById('taskDue');
+    const taskContainer = document.getElementById('taskContainer');
+
+    const filterCategory = document.getElementById('filterCategory');
+    const filterPriority = document.getElementById('filterPriority');
+    const filterOverdue = document.getElementById('filterOverdue');
+    const themeBtn = document.getElementById('themeBtn');
+
+    const STORAGE_KEY = "notebookTasks";
+    let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function isOverdue(task) {
+      const today = new Date().toISOString().split('T')[0];
+      return task.due && task.due < today && !task.completed;
+    }
+
+    function renderTasks() {
+      taskContainer.innerHTML = '';
+      let filtered = [...tasks];
+      const cat = filterCategory.value;
+      const pri = filterPriority.value;
+      const showOverdue = filterOverdue.classList.contains('active');
+
+      if (cat !== 'All') filtered = filtered.filter(t => t.category === cat);
+      if (pri !== 'All') filtered = filtered.filter(t => t.priority === pri);
+      if (showOverdue) {
+        const today = new Date().toISOString().split('T')[0];
+        filtered = filtered.filter(t => t.due && t.due < today && !t.completed);
+      }
+
+      if (filtered.length === 0) {
+        taskContainer.innerHTML = '<p><em>No tasks to show.</em></p>';
+        return;
+      }
+
+      filtered.forEach(task => {
+        const card = document.createElement('div');
+        card.className = 'card-task';
+        if (task.completed) card.classList.add('completed');
+        if (isOverdue(task)) card.classList.add('overdue');
+
+        card.innerHTML = `
+          <div class="d-flex align-items-center w-100">
+            <input type="checkbox" class="form-check-input" ${task.completed ? 'checked' : ''} aria-label="Complete task" onchange="toggleComplete(${task.id})" />
+            <span class="task-text ms-3">${escapeHtml(task.text)}</span>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <span class="badge ${'badge-'+task.priority.toLowerCase()}">${task.priority}</span>
+            <small>${escapeHtml(task.category)}</small>
+            <small>${task.due ? task.due : ''}</small>
+            <button class="btn btn-sm btn-outline-danger" aria-label="Delete task" onclick="deleteTask(${task.id})">🗑️</button>
+          </div>
+        `;
+
+        taskContainer.appendChild(card);
+      });
+    }
+
+    // Escape HTML entities to prevent injection
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function toggleComplete(id) {
+      const task = tasks.find(t => t.id === id);
+      if (task) {
+        task.completed = !task.completed;
+        saveTasks();
+        renderTasks();
+      }
+    }
+
+    function deleteTask(id) {
+      if (confirm('Are you sure you want to delete this task?')) {
+        tasks = tasks.filter(t => t.id !== id);
+        saveTasks();
+        renderTasks();
+      }
+    }
+
+    taskForm.addEventListener('submit', e => {
+      e.preventDefault();
+
+      const newTask = {
+        id: Date.now(),
+        text: taskText.value.trim(),
+        category: taskCategory.value,
+        priority: taskPriority.value,
+        due: taskDue.value || null,
+        completed: false
+      };
+
+      tasks.push(newTask);
+      saveTasks();
+      renderTasks();
+      taskForm.reset();
+      taskText.focus();
+    });
+
+    filterCategory.addEventListener('change', renderTasks);
+    filterPriority.addEventListener('change', renderTasks);
+    filterOverdue.addEventListener('click', () => {
+      filterOverdue.classList.toggle('active');
+      filterOverdue.textContent = filterOverdue.classList.contains('active') ? 'Show All Tasks' : 'Show Overdue';
+      renderTasks();
+    });
+
+    // Theme toggle
+    themeBtn.addEventListener('click', () => {
+      if (document.documentElement.getAttribute('data-theme') === 'light') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        themeBtn.textContent = '☀️';
+      } else {
+        document.documentElement.setAttribute('data-theme', 'light');
+        themeBtn.textContent = '🌙';
+      }
+    });
+
+    // Initial render
+    renderTasks();
+  </script>
+</body>
+</html>
